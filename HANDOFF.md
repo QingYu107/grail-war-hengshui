@@ -423,3 +423,17 @@ E3 是 Foreigner 对 Ruler、E11 是 Assassin 对 Rider、E7 是 Foreigner 对 B
 
 - 时间线里 E3（6457）、E11（6705）是现在最薄的两条，都在规格内，但离 7000 还差一截。
 - 身份线目前只有 Day 1–7 的过场，序章（Day 0）还是学生视角。
+
+## 9. 2026-12-28 · 全文本力度加重（已完成并推送远端）
+
+**做了什么**：story_a/b/paths/序章/night/barks/bonds 三组/endings 三组/npc_events/codex + 11 条时间线 + docs/TIMELINE.md 全部按「狠一档 + 日常碰撞幻想」整批重写。文风基准改版记在 docs/TIMELINE.md §4（打破均匀短句；情绪零直写；恐怖形容词零容忍）。smoke 每批全绿（11 条线、章数演出数未动），careful 四策略照常通关。
+
+**顺手修的剧情 bug**：story_a 的 1994 年 log 错位；story_b+paths 七处 fx.log 与正文对不上（w6 四个字/两眼/驾驶室没人/走廊那人/没回答/数两遍/不讲道理，全部按「log 是锚点修正文」）；endings_more E10 教龄十一年→二十年对齐主结局；bonds 饭票→校牌别针设定违和；两处繁体「說」、一处掉动词。
+
+**推送（通道更新）**：github.com 的 device flow 和 API 现在都通（ssh 老结论过时）。token 走设备授权拿的，在 `/root/.dsh/.gh_token_new`（0600，用完可吊销）。推送用 `/tmp/push_api.py` 的思路：GET 远端 HEAD → 本地 HEAD 树对比 → 逐文件建 blob → base_tree 建树 → 建 commit → PATCH ref（远端 c4ed68c 为 parent）。本次推送 commit：衡水 4e4b458，登神 dfd5219。本地 git 历史与远端分叉是常态，别试图 git push，走 API 重放。
+
+**遗留**：
+- `js/data/timeline_if.js`《镜头里没有人》（远端独有的隐藏 IF 线，T.MX，不在 11 条结局内）**未润色**，index.html 的引用已确认在位。下一批可补。
+- 登神 `events_expand.js` 字数 10336→50167（五倍），密度比其他批次重，玩家若反馈节奏拖可收刀（res 超 200 字的 92 条）。
+- 登神 dengshen-game/ 下留有 events_pos 的三个审计脚本（_polish_pos_*.mjs/_verify_pos.mjs），处置等用户发话。
+- exam.js 的 why 解说字段经评估保持原样（简洁即正确，题目本体与 q/opts/a 从未动过）。
