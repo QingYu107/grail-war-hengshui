@@ -40,15 +40,11 @@
   function lib() { return window.GRAIL_TIMELINE || {}; }
   function endings() { return (window.GRAIL && window.GRAIL.ENDINGS) || {}; }
   function order() {
-    var ids = Object.keys(endings()).filter(function (id) { return !!lib()[id]; });
-    /* IF 线不进 11 条结局，单独挂在最后 */
-    if (lib().MX) ids.push('MX');
-    return ids;
+    return Object.keys(endings()).filter(function (id) { return !!lib()[id]; });
   }
   function seenCount() { var a = readArchive(); return Object.keys(a.endings || {}).length; }
   function unlocked() { return unlockAll() || seenCount() >= NEED; }
   function seenEnding(id) {
-    if (id === 'MX') return true;          /* IF 线不需要解锁 */
     if (unlockAll()) return true;
     var a = readArchive(); return !!((a.endings || {})[id]);
   }
@@ -153,7 +149,7 @@
     }).join('');
     return '<div class="tl-head">' +
       '<div class="tl-hl"><b>' + esc(C.title) + '</b><span class="tl-idx">' + (ch + 1) + ' / ' + L.chapters.length + '</span></div>' +
-      '<div class="tl-hsub">' + (got ? esc(L.title + '　·　' + (L.sub || '')) : (L.no || eid) + '　·　未解锁的结局线') + '</div>' +
+      '<div class="tl-hsub">' + (got ? esc(L.title + '　·　' + (L.sub || '')) : 'E' + eid.replace('E', '') + '　·　未解锁的结局线') + '</div>' +
       (castHtml ? '<div class="tl-cast">' + castHtml + '</div>' : '') +
       '</div>' +
       '<div class="tl-body" id="tl-body"></div>' +
@@ -179,10 +175,6 @@
     if (reader._onScroll) { reader.removeEventListener('scroll', reader._onScroll); reader._onScroll = null; }
     reader.innerHTML = chapterHTML(eid, ch);
     reader.classList.add('on');
-    /* 换章一定要回到开头：innerHTML 换了之后 scrollTop 会沿用上一章的值，
-       新章比旧章短的话就被压到底部——表现成「翻到下一章却停在末尾」。 */
-    reader.scrollTop = 0;
-    setTimeout(function () { if (reader.isConnected) reader.scrollTop = 0; }, 0);
 
     var body = reader.querySelector('#tl-body');
     var items = L.chapters[ch].text || [];
@@ -234,18 +226,6 @@
       if (c.node.classList.contains('played') || c.node.dataset.playing) return;
       if (state.busy) return;
       state.busy = true;
-      /* 每种演出都要有自己的声音：对轰与兽换曲，其余至少给一下音效 */
-      try {
-        var A = window.GrailAudio, S = window.GrailSFX, it = c.item;
-        if (it.fx === 'clash') { if (A) A.play(it.bgm || 'battle', { quick: true }); }
-        else if (it.fx === 'beast') { if (A) A.play('beast'); }
-        else if (it.fx === 'summon' && it.id) { if (A) A.play(it.id, { quick: true }); }
-        else if (it.fx === 'noble') { if (A) A.play(it.theme || 'battle', { quick: true }); }
-        if (it.fx === 'roll' && S) S.dice();
-        if (it.fx === 'impact' && S) S.stamp();
-        if (it.fx === 'broadcast' && S) S.glitch();
-        if (it.fx === 'glitch' && S) S.glitch();
-      } catch (e) {}
       c.node.dataset.playing = '1';
       c.node.classList.add('playing');
       var done = function () {
@@ -255,14 +235,7 @@
         delete c.node.dataset.playing;
       };
       try {
-        /* 小说里的对轰节奏收短一点：读者是来看文的，不是来看片的 */
-        var payload = c.item;
-        if (c.item.fx === 'clash' && !c.item.t1) {
-          payload = {};
-          Object.keys(c.item).forEach(function (k) { payload[k] = c.item[k]; });
-          payload.t1 = 1400; payload.t2 = 1400; payload.dur = 7400;
-        }
-        window.GrailAVG.stinger(c.item.fx, payload, done);
+        window.GrailAVG.stinger(c.item.fx, c.item, done);
       } catch (e) { state.busy = false; done(); }
     }
     function tryFire(c, idx) {

@@ -120,7 +120,7 @@ const FLOW = `
   await sleep(300);
   if (!q('#screen-quiz.is-active')) { if (b) b.click(); await sleep(300); }
   L.push('quiz active ' + !!q('#screen-quiz.is-active') + ' choices ' + document.querySelectorAll('#quiz-root .choice').length);
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 12; i++) {
     if (!q('#screen-quiz.is-active')) break;
     const cs = document.querySelectorAll('#quiz-root .choice');
     if (!cs.length) { L.push('NO CHOICE at ' + i); break; }
@@ -179,7 +179,7 @@ const FLOW = `
         await c.eval("document.querySelector('#btn-start').click()"); await sleep(400);
       }
       await c.shot(path.join(ROOT, 'tools', 'm_quiz.png'));
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 12; i++) {
         const on = await c.eval("!!document.querySelector('#screen-quiz.is-active')");
         if (!on) break;
         await c.eval("document.querySelector('#quiz-root .choice').click()");
@@ -300,7 +300,7 @@ const FLOW = `
       if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) {
         await c.eval("document.querySelector('#btn-start').click()"); await sleep(400);
       }
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 12; i++) {
         if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) break;
         await c.eval("document.querySelector('#quiz-root .choice').click()"); await sleep(140);
       }
@@ -320,7 +320,7 @@ const FLOW = `
       await c.eval("document.querySelector('#btn-start').click()");
       await sleep(400);
       if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) { await c.eval("document.querySelector('#btn-start').click()"); await sleep(400); }
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 12; i++) {
         if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) break;
         await c.eval("document.querySelector('#quiz-root .choice').click()"); await sleep(130);
       }
@@ -362,7 +362,7 @@ const FLOW = `
       await c.eval("document.querySelector('#btn-start').click()");
       await sleep(400);
       if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) { await c.eval("document.querySelector('#btn-start').click()"); await sleep(400); }
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 12; i++) {
         if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) break;
         await c.eval("document.querySelector('#quiz-root .choice').click()"); await sleep(120);
       }
@@ -425,12 +425,6 @@ const FLOW = `
       await sleep(900);
       L.push('reader: ' + await c.eval("JSON.stringify({head: (document.querySelector('.tl-hl b')||{}).textContent, idx: (document.querySelector('.tl-idx')||{}).textContent, paras: document.querySelectorAll('.tl-p').length, cues: document.querySelectorAll('.tl-cue').length, err: ((document.getElementById('errbox')||{}).textContent||'none').slice(0,300)})"));
       await c.shot(path.join(ROOT, 'tools', 't_tl_reader.png'));
-      /* 翻章后必须回到新章开头 */
-      await c.eval("(function(){var r=document.querySelector('#tl-reader'); r.scrollTop = r.scrollHeight; return r.scrollTop;})()");
-      await sleep(200);
-      await c.eval("document.querySelector('#tl-next').click(); 1");
-      await sleep(500);
-      console.log('after next ch: ' + await c.eval("JSON.stringify({top: document.querySelector('#tl-reader').scrollTop, head: (document.querySelector('.tl-hl b')||{}).textContent})"));
       /* 跳到第六章（有对轰那一段） */
       await c.eval("document.querySelector('#tl-toc').click(); 1");
       await sleep(300);
@@ -473,27 +467,6 @@ const FLOW = `
       await c2.shot(path.join(ROOT, 'tools', 't_tl_locked.png'));
       c2.ws.close();
       console.log(L.join('\n'));
-    } else if (mode === 'audit') {
-      const probe = "JSON.stringify({sfx:!!window.GrailSFX, sfxMuted: window.GrailSFX&&window.GrailSFX.isMuted(), audio:!!window.GrailAudio, theme: window.GrailAudio&&window.GrailAudio.current(), tracks:(window.GrailAudio&&window.GrailAudio.tracks?window.GrailAudio.tracks.length:-1), settings: localStorage.getItem('grail_settings_v1'), speed: localStorage.getItem('grail_speed'), err: ((document.getElementById('errbox')||{}).textContent||'none').slice(0,220)})";
-      const c = await openPage(BASE + '#dev=noble', 1100, 900, false);
-      await sleep(1600);
-      console.log('noble env: ' + await c.eval(probe));
-      await c.shot(path.join(ROOT, 'tools', 't_audit_noble.png'));
-      c.ws.close();
-      const c2 = await openPage(BASE + '#dev=clash', 1100, 900, false);
-      await sleep(2200);
-      console.log('clash env: ' + await c2.eval(probe));
-      c2.ws.close();
-      const c3 = await openPage(BASE + '#dev=missum', 1100, 900, false);
-      await sleep(2200);
-      console.log('missum env: ' + await c3.eval(probe));
-      c3.ws.close();
-      const c4 = await openPage(BASE + '#dev=misfit', 1100, 900, false);
-      await sleep(2200);
-      const direct = await c4.eval("(function(){try{window.GrailAVG.stinger('missummon',{from:{cls:'SABER',name:'A'},to:{cls:'B',name:'B'}},function(){}) ; return JSON.stringify({layer:!!document.querySelector('.fx-layer'), cls:(document.querySelector('.fx-layer')||{}).className});}catch(e){return 'ERR '+e.message;}})()");
-      console.log('direct stinger: ' + direct);
-      console.log('misfit(dev): ' + await c4.eval("JSON.stringify({fx: !!document.querySelector('.fx-layer'), cls: (document.querySelector('.fx-layer')||{}).className, aff: GRAIL.Engine.state().affinity, flags: Object.keys(GRAIL.Engine.state().s.flags), haveVariant: !!GRAIL.STORY[0].slots[2].variant, err: ((document.getElementById('errbox')||{}).textContent||'none').slice(0,220)})"));
-      c4.ws.close();
     } else if (mode === 'idf') {
       /* 身份线：过场 → 选项 → 继续 → 必须回到正常时段，不能卡住 */
       const c = await openPage(BASE + '#dev=idf&k=teacher', 1200, 1000, false);
@@ -529,49 +502,14 @@ const FLOW = `
       await c.shot(path.join(ROOT, 'tools', 't_clash_m2.png'));
       console.log('clash mobile ok');
       c.ws.close();
-    } else if (mode === 'dueltrace') {
-      const c = await openPage(BASE + '#dev=clash', 1100, 900, false);
-      for (let i = 0; i < 14; i++) {
-        const t = await c.eval("JSON.stringify({cls:((document.querySelector('.fx-clash')||{}).className||'-'), stage:((document.querySelector('#duel-stage')||{}).innerHTML||'').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim().slice(0,50)})");
-        console.log((i * 600) + 'ms ' + t);
-        await sleep(600);
-      }
-      c.ws.close();
-    } else if (mode === 'duel') {
-      const waitCls = async (c, sub, tries) => {
-        for (let i = 0; i < tries; i++) {
-          const s = await c.eval("((document.querySelector('.fx-clash')||{}).className||'')");
-          if (String(s).indexOf(sub) >= 0) return true;
-          await sleep(120);
-        }
-        return false;
-      };
-      const c = await openPage(BASE + '#dev=clash', 1180, 900, false);
-      await waitCls(c, 'st-a', 30);
-      await sleep(700);
-      await c.shot(path.join(ROOT, 'tools', 't_duel_a.png'));
-      await waitCls(c, 'st-b', 40);
-      await sleep(600);
-      await c.shot(path.join(ROOT, 'tools', 't_duel_b.png'));
-      await waitCls(c, 'st-c', 40);
-      await sleep(500);
-      await c.shot(path.join(ROOT, 'tools', 't_duel_c.png'));
-      await waitCls(c, 'st-d', 40);
-      await sleep(280);
-      await c.shot(path.join(ROOT, 'tools', 't_duel_d.png'));
-      await waitCls(c, 'st-e', 40);
-      await sleep(900);
-      await c.shot(path.join(ROOT, 'tools', 't_duel_e.png'));
-      console.log('duel stages captured');
-      c.ws.close();
     } else if (mode === 'msum') {
       /* 错位召唤撕裂演出：正常 → 撕开 → 换人 三帧 */
       const c = await openPage(BASE + '#dev=missum', 1100, 1000, false);
       await sleep(1500);
       await c.shot(path.join(ROOT, 'tools', 't_msum_a.png'));
-      await sleep(1800);
+      await sleep(900);
       await c.shot(path.join(ROOT, 'tools', 't_msum_b.png'));
-      await sleep(1800);
+      await sleep(1400);
       await c.shot(path.join(ROOT, 'tools', 't_msum_c.png'));
       const st = await c.eval("JSON.stringify({layer: !!document.querySelector('.fx-missummon'), ripped: !!(document.querySelector('.fx-missummon')||{classList:{contains:()=>false}}).classList.contains('ripped')})");
       console.log('msum: ' + st);
@@ -696,7 +634,7 @@ const FLOW = `
       await c.eval("document.querySelector('#btn-start').click()");
       await sleep(350);
       if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) { await c.eval("document.querySelector('#btn-start').click()"); await sleep(350); }
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 12; i++) {
         if (!await c.eval("!!document.querySelector('#screen-quiz.is-active')")) break;
         await c.eval("document.querySelector('#quiz-root .choice').click()"); await sleep(110);
       }
@@ -720,7 +658,6 @@ const FLOW = `
           const mapDone = q('#map-done'); if (mapDone) { mapDone.click(); return 'map-done'; }
           const mapCard = q('.map-card'); if (mapCard) { mapCard.click(); return 'map-card'; }
           const wish = q('#wish-list .choice'); if (wish) { wish.click(); return 'wish'; }
-          const idf = q('#idf-opts .choice:not([disabled])'); if (idf) { idf.click(); return 'idf'; }
           const opts = q('#opts .choice:not([disabled])'); if (opts) { opts.click(); return 'opt'; }
           const next = q('#beat-actions .btn--solid'); if (next) { next.click(); return 'next'; }
           return 'STUCK';

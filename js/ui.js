@@ -1,4 +1,4 @@
-﻿/* UI 渲染与流程 */
+/* UI 渲染与流程 */
 (function () {
   'use strict';
   var G = window.GRAIL;
@@ -378,14 +378,10 @@
         '<span>' + (got ? esc(e.en || '') : '未解锁') + (got > 1 ? '　×' + got : '') + '</span></div>';
     }).join('');
     var svIds = Object.keys(a.servants || {});
-    /* 彩蛋：同行过的从者，名字后面有一个几乎看不见的点。
-       点开才知道那是什么——没走过的人不会去点一个点。 */
     var svLine = svIds.length ? svIds.map(function (id) {
       var s = G.servant(id);
       var b = (a.best || {})[id] || 0;
-      var code = s && s.misfit;
-      return '<span class="ac-sv">' + (s ? s.cls + ' · ' + s.name : id) + (b ? '（羁绊 LV.' + b + '）' : '') +
-        (code ? '<i class="ac-seed" data-code="' + code + '" title="？">·</i>' : '') + '</span>';
+      return (s ? s.cls + ' · ' + s.name : id) + (b ? '（羁绊 LV.' + b + '）' : '');
     }).join('　｜　') : '还没有带走任何一位。';
     var achLine = ACHIEVEMENTS.map(function (ac) {
       var got = !!((a.ach || {})[ac.id]);
@@ -416,19 +412,6 @@
     document.body.appendChild(layer);
     layer.onclick = function (e) { if (e.target === layer) layer.remove(); };
     document.getElementById('ac-close').onclick = function () { layer.remove(); };
-    /* 那个点的行为：点一下把它自己变成一串码，再点收回去 */
-    layer.addEventListener('click', function (e) {
-      var t = e.target;
-      if (!t || !t.classList || !t.classList.contains('ac-seed')) return;
-      var wrap = t.parentNode;
-      if (!wrap) return;
-      var open = wrap.querySelector('.ac-code');
-      if (open) { open.remove(); return; }
-      var em = document.createElement('em');
-      em.className = 'ac-code';
-      em.textContent = t.getAttribute('data-code') || '';
-      wrap.appendChild(em);
-    });
     /* 两个标签：图鉴 / 时间线 */
     var tlMounted = false;
     layer.querySelectorAll('.ac-tab').forEach(function (b) {
@@ -699,8 +682,7 @@
     d7c: { kind: 'beast', data: { title: '攀比', sub: '你是第几？' } }
   };
   function stingerFor(slot, st) {
-    /* 错位那一格的 id 是 p3m（variant 换过），配置仍按 p3 取 */
-    var cfg = STINGER[slot.id] || (slot.id === 'p3m' ? STINGER.p3 : null);
+    var cfg = STINGER[slot.id];
     if (!cfg) return null;
     var key = 'fx_' + slot.id;
     if (st.s.flags[key]) return null;
@@ -718,18 +700,13 @@
     }
     /* 错位召唤：进房间那一张召唤卡照常播——正常的那一骑、正常的契约成立。
        撕开是在卡片自己身上发生的（avg.js 的 missummon），这里只负责把两张牌给它。 */
-    if (cfg.kind === 'summon' && (slot.id === 'p3' || slot.id === 'p3m') && st.s.flags.misfit && st.affinity && st.affinity.misfitFrom) {
-      /* servantId 在 state 顶层，不在 st.s 里（这个坑踩过四次了，这次加兜底） */
-      var tsv = G.servant(st.servantId);
-      var fsv = G.servant(st.affinity.misfitFrom) || tsv;
-      if (!tsv || !fsv) return { cfg: cfg, data: data, key: key, st: st };
+    if (cfg.kind === 'summon' && slot.id === 'p3' && st.s.flags.misfit && st.affinity && st.affinity.misfitFrom) {
+      var fsv = G.servant(st.affinity.misfitFrom);
+      var tsv = G.servant(st.s.servantId);
       data = {
         from: { cls: fsv.cls, name: fsv.name, sub: fsv.one || '' },
         to: { cls: tsv.cls, name: tsv.name, sub: tsv.one || '' },
-        fromTheme: fsv.theme,
         theme: tsv.theme,
-        hit: 2600,
-        dur: 7600,
         line: '「你叫错了。」'
       };
       return { cfg: { kind: 'missummon' }, data: data, key: key, st: st };
@@ -1012,10 +989,7 @@
   /* 相性 E 的 if 线：同一格换成「错位召唤」那一版 */
   function slotFor(st) {
     var s = currentSlot();
-    if (!s || !s.variant) return s;
-    if (st.s.flags.misfit && s.variant.misfit) return s.variant.misfit;
-    var idn = identityOf(st);
-    if (idn !== 'student' && s.variant[idn]) return s.variant[idn];
+    if (s && s.variant && s.variant.misfit && st.s.flags.misfit) return s.variant.misfit;
     return s;
   }
 
@@ -1336,11 +1310,11 @@
     try {
       if (window.GrailAudio) {
         window.GrailAudio.init && window.GrailAudio.init();
-        (window.GrailAudio.replay || window.GrailAudio.play)('battle', { quick: true });
+        window.GrailAudio.play('battle', { quick: true });
       }
       if (window.GrailAVG && window.GrailAVG.stinger) {
         window.GrailAVG.stinger('clash', {
-          bgm: 'battle', fromTheme: me.theme, foeTheme: foe.theme, t1: 2600, t2: 2600, dur: 9200,
+          bgm: 'battle', hit: 1500, dur: 4600,
           left: { cls: me.cls, name: myName, who: me.name + ' ／ 你的从者', color: me.tint || '#8f2b22' },
           right: { cls: foe.cls, name: foeName, who: foe.name, color: foe.tint || '#8a6a2a' },
           verdict: '两件宝具在同一个高度撞上。'
@@ -1420,7 +1394,7 @@
       var theme = sv && sv.theme;
       if (window.GrailAudio) {
         window.GrailAudio.init && window.GrailAudio.init();
-        if (theme) (window.GrailAudio.replay || window.GrailAudio.play)(theme, { quick: true });
+        if (theme) window.GrailAudio.play(theme, { quick: true });
       }
       if (window.GrailAVG && window.GrailAVG.stinger) {
         window.GrailAVG.stinger('noble', {
@@ -1981,7 +1955,7 @@
         return;
       }
       var n3 = E.apply({ san: 1, bond: bondLevel(st) < 3 ? 1 : 0 });
-      E.addLog('你在走廊尽头陪 ' + (G.servant(st.servantId) || {}).cls + ' 站了一会儿。');
+      E.addLog('你在走廊尽头陪 ' + G.servant(st.s.servantId).cls + ' 站了一会儿。');
       renderBeat({
         o: {}, paras: [
           '你在走廊尽头站着。他没说话，也没让你回去。',
@@ -2267,7 +2241,7 @@
         E.addLog('你睡了一觉。HP +' + hpBack + '，MP +' + mpBack + '。');
       }
       // 夜晚填格：这一天如果你什么都没踩住，就 +1（序章之夜不计）
-      if (prevDay >= 3 && st.s.beastCutDay !== prevDay) {
+      if (prevDay >= 1 && st.s.beastCutDay !== prevDay) {
         st.s.beast = Math.min(7, st.s.beast + 1);
         E.addLog('Day ' + prevDay + ' 结束：兽进度 +1（当前 ' + st.s.beast + '/7）');
       } else if (prevDay >= 1) {
@@ -2732,7 +2706,7 @@
      这游戏的核心动作就三个：选一项、点继续、关弹层。全靠鼠标会很累。
      数字键 / A–D 选选项，回车或空格继续，Esc 关弹层或跳过打字机。 */
   function keyChoices() {
-    var groups = ['#opts .choice', '#idf-opts .choice', '#night-opts .choice', '#wish-list .choice', '.bmenu .btn'];
+    var groups = ['#opts .choice', '#night-opts .choice', '#wish-list .choice', '.bmenu .btn'];
     for (var i = 0; i < groups.length; i++) {
       var arr = Array.prototype.slice.call(document.querySelectorAll(groups[i]))
         .filter(function (b) { return !b.disabled; });
@@ -2935,7 +2909,7 @@
       E.create(preset); screen('screen-game'); renderSlot();
       var svn = G.servant(E.state().servantId);
       setTimeout(function () {
-        window.GrailAVG.stinger('noble', { cls: svn.cls, title: svn.noble[0][0], sub: svn.one || '', color: svn.tint || '#b23a2e', theme: svn.theme }, function () {});
+        window.GrailAVG.stinger('noble', { cls: svn.cls, title: svn.noble[0][0], sub: svn.one || '', color: svn.tint || '#b23a2e' }, function () {});
       }, 400);
     } else if (m[1] === 'summon') {
       E.create(preset); screen('screen-game'); renderSlot();
@@ -3049,21 +3023,6 @@
         var tab = document.querySelector('.ac-tab[data-pane="tl"]');
         if (tab) tab.click();
       }, 300);
-    } else if (m[1] === 'arcseed') {
-      var ar = readArchive();
-      ar.endings = ar.endings || {};
-      ['E1','E2','E3','E4','E5','E6','E7','E8','E9','E10','E11'].forEach(function (id) { ar.endings[id] = ar.endings[id] || 1; });
-      ar.servants = { saber: 2, archer: 1, caster: 3, ruler: 1 };
-      ar.best = { saber: 3, archer: 1, caster: 2, ruler: 1 };
-      ar.cleared = 4; ar.ach = ar.ach || {};
-      writeArchive(ar);
-      setTimeout(function () {
-        openArchive();
-        setTimeout(function () {
-          var sd = document.querySelector('.ac-seed');
-          if (sd) sd.click();
-        }, 320);
-      }, 300);
     } else if (m[1] === 'tllock') {
       /* 未解锁的样子：清掉结局数 */
       var ar1 = readArchive(); ar1.endings = {}; writeArchive(ar1);
@@ -3087,7 +3046,7 @@
       E.create(preset); screen('screen-game'); renderSlot();
       setTimeout(function () {
         window.GrailAVG.stinger('clash', {
-          bgm: 'battle', fromTheme: 'saber', foeTheme: 'ruler', t1: 2400, t2: 2400, dur: 9000,
+          bgm: 'battle', hit: 1200, dur: 6000,
           left: { cls: 'SABER', name: '凌晨四点的洛杉矶', who: '科比 · 江野', color: '#8f2b22' },
           right: { cls: 'RULER', name: '这一切都是孙笑川干的', who: '孙笑川 · 赵铁柱', color: '#8a6a2a' },
           verdict: '两块东西撞在一起的时候，没有声音。'
@@ -3102,7 +3061,7 @@
         window.GrailAVG.stinger('missummon', {
           from: { cls: 'SABER', name: '科比·比恩·布莱恩特', sub: '湖人队最强的剑，凌晨四点起床的偏执狂' },
           to: { cls: 'BERSERKER', name: '虎哥 ＆ 刀哥', sub: '整活二人组，用吵闹掩盖难过' },
-          fromTheme: 'saber', theme: 'berserker', line: '「你叫错了。」', hit: 2600, dur: 7600
+          theme: 'berserker', line: '「你叫错了。」', hit: 1200, dur: 7000
         }, function () {});
       }, 400);
     } else if (m[1] === 'misfit') {
@@ -3110,7 +3069,6 @@
       E.create(preset); screen('screen-game');
       var smf = E.state();
       smf.affinity.level = 'E';
-      smf.affinity.misfitFrom = smf.servantId === 'saber' ? 'archer' : 'saber';
       smf.s.flags.misfit = true;
       smf.s.slot = 2;
       renderSlot();
@@ -3123,12 +3081,8 @@
       si.masterId = mid;
       si.servantId = G.master(mid).servant;
       si.role = kk;
-      var dd = ((location.hash || '').match(/d=(\d+)/) || [])[1];
-      si.s.day = dd ? +dd : 1; si.s.slot = 0;
-      si.s.flags['rollcall_' + si.s.day] = true;
-      si.s.flags['free_' + si.s.day] = true;
-      si.s.flags['inter_' + si.s.day] = true;
-      if (dd) si.s.flags['idf_' + si.s.day] = true;   /* 指定日期时直接看主线那一格 */
+      si.s.day = 1; si.s.slot = 0;
+      si.s.flags.rollcall_1 = true; si.s.flags.free_1 = true;
       screen('screen-game'); renderSlot();
     } else if (m[1] === 'bond') {
       E.create(preset); screen('screen-game');
